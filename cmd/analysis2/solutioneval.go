@@ -189,17 +189,24 @@ func (s *SolutionEval) Align(word1, word2 string, asymmetric, isCleaning bool) (
 		memo := make(map[[2]int]*[2][]string) // memo for each top-level call
 		ret = s.AlignAsymmetric(word1, word2, false, memo)
 	} else {
-		ret = s.AlignSymmetric(word1, word2, false)
+		memo := make(map[[2]int]*[2][]string) // memo for each top-level call
+		ret = s.AlignSymmetric(word1, word2, false, memo)
 	}
 	if ret != nil {
 		cplxLoss = s.ComplexityLoss(ret[0])
 	}
 	return
 }
-func (s *SolutionEval) AlignSymmetric(word1, word2 string, isCleaning bool) (ret *[2][]string) {
+func (s *SolutionEval) AlignSymmetric(word1, word2 string, isCleaning bool, memo map[[2]int]*[2][]string) (ret *[2][]string) {
 	if len(word1) == 0 && len(word2) == 0 {
 		return &[2][]string{}
 	}
+	// Memoization check
+	memo_key := [2]int{len(word1), len(word2)}
+	if cached, ok := memo[memo_key]; ok {
+		return cached
+	}
+
 	for i := 0; i < len(word1); i++ {
 		key := word1[:len(word1)-i]
 		if counts, ok := s.Map[key]; ok {
@@ -220,11 +227,14 @@ func (s *SolutionEval) AlignSymmetric(word1, word2 string, isCleaning bool) (ret
 				}
 				word2p := word2[:j]
 				if _, ok := counts[j][word2p]; ok {
-					ret = s.AlignSymmetric(word1[len(word1)-i:], word2[j:], isCleaning)
+					ret = s.AlignSymmetric(word1[len(word1)-i:], word2[j:], isCleaning, memo)
 					if ret != nil {
-						ret[0] = append([]string{key}, ret[0]...)
-						ret[1] = append([]string{word2p}, ret[1]...)
-						return
+						newRet := &[2][]string{
+							append([]string{key}, ret[0]...),
+							append([]string{word2p}, ret[1]...),
+						}
+						memo[memo_key] = newRet
+						return newRet
 					}
 				}
 			}
@@ -233,6 +243,7 @@ func (s *SolutionEval) AlignSymmetric(word1, word2 string, isCleaning bool) (ret
 			}
 		}
 	}
+	memo[memo_key] = nil
 	return
 }
 func (s *SolutionEval) AlignAsymmetric(word1 string, word2 string, isCleaning bool, memo map[[2]int]*[2][]string) *[2][]string {
