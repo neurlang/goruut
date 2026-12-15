@@ -9,6 +9,7 @@ import "sync/atomic"
 import "github.com/neurlang/levenshtein"
 import "sort"
 import "os"
+import "math/bits"
 
 func spacesep(sli []string) (sep string) {
 	for i, w := range sli {
@@ -69,6 +70,24 @@ func surroundIf(input string, when bool) string {
 		return input
 	}
 	return "[" + input + "]"
+}
+
+
+func significantBitsEqual(num, num2 uint64, length int) bool {
+    if length <= 0 {
+        return true
+    }
+
+    if length >= 64 {
+        return num == num2
+    }
+
+    shift := bits.Len64(num | num2) - length
+    if shift < 0 {
+        shift = 0
+    }
+
+    return (num >> shift) == (num2 >> shift)
 }
 
 func main() {
@@ -819,7 +838,7 @@ again:
 			lang.SaveToJson(*langFile)
 		}
 
-		if (bestLoss != 0 && bestLoss == minLoss) || minI == -1 {
+		if (bestLoss != 0 && significantBitsEqual(bestLoss, minLoss, 4)) || minI == -1 {
 
 			if hyper != nil {
 				if now_hyper < *hyper {
